@@ -42,10 +42,11 @@ module axi_ad9361_rx_channel #(
   parameter   Q_OR_I_N = 0,
   parameter   CHANNEL_ID = 0,
   parameter   DISABLE = 0,
-  parameter   USERPORTS_DISABLE = 0,
+  parameter   PRBS_DISABLE = 0,             // [MOD] Added: 0 = keep RX PRBS monitor (bring-up), 1 = strip (production)
+  parameter   USERPORTS_DISABLE = 1,        // [MOD] Updated default: 1 = strip dead RX userport regs
   parameter   DATAFORMAT_DISABLE = 0,
-  parameter   DCFILTER_DISABLE = 0,
-  parameter   IQCORRECTION_DISABLE = 0
+  parameter   DCFILTER_DISABLE = 1,         // [MOD] Updated default: 1 = AD9361 silicon handles DC tracking (saves 1 DSP48/ch)
+  parameter   IQCORRECTION_DISABLE = 1      // [MOD] Updated default: 1 = AD9361 silicon handles RX Quad Tracking (saves 2 DSP48/ch)
 ) (
 
   // adc interface
@@ -56,7 +57,7 @@ module axi_ad9361_rx_channel #(
   input   [11:0]  adc_data,
   input   [11:0]  adc_data_q,
   input           adc_or,
-  input   [11:0]  dac_data,
+  // input   [11:0]  dac_data,              // [MOD] Commented out: FPGA TX-to-RX digital loopback removed
 
   // channel interface
 
@@ -100,7 +101,7 @@ module axi_ad9361_rx_channel #(
   wire    [15:0]  adc_iqcor_coeff_1_s;
   wire    [15:0]  adc_iqcor_coeff_2_s;
   wire    [ 3:0]  adc_pnseq_sel_s;
-  wire    [ 3:0]  adc_data_sel_s;
+  // wire    [ 3:0]  adc_data_sel_s;        // [MOD] Commented out: unused after removing TX-to-RX loopback mux
   wire            adc_pn_err_s;
   wire            adc_pn_oos_s;
 
@@ -126,20 +127,26 @@ module axi_ad9361_rx_channel #(
 
   // iq correction inputs
 
-  assign adc_data_s = (adc_data_sel_s == 4'h0) ? adc_data : dac_data;
+  // assign adc_data_s = (adc_data_sel_s == 4'h0) ? adc_data : dac_data; // [MOD] Removed 12-bit TX-to-RX loopback mux
+  assign adc_data_s = adc_data;                                          // [MOD] Direct wire from ADC LVDS/CMOS interface
   assign adc_dcfilter_data_out = adc_dcfilter_data_s;
 
-  axi_ad9361_rx_pnmon #(
-    .Q_OR_I_N (Q_OR_I_N),
-    .PRBS_SEL (CHANNEL_ID)
-  )  i_rx_pnmon (
-    .adc_clk (adc_clk),
-    .adc_valid (adc_valid),
-    .adc_data_i (adc_data),
-    .adc_data_q (adc_data_q),
-    .adc_pnseq_sel (adc_pnseq_sel_s),
-    .adc_pn_oos (adc_pn_oos_s),
-    .adc_pn_err (adc_pn_err_s));
+  if (PRBS_DISABLE == 1) begin : g_no_rx_pnmon                           // [MOD] Strip RX PRBS monitor in production
+    assign adc_pn_oos_s = 1'b0;
+    assign adc_pn_err_s = 1'b0;
+  end else begin : g_rx_pnmon                                            // [MOD] Keep RX PRBS monitor for bring-up dig_tune
+    axi_ad9361_rx_pnmon #(
+      .Q_OR_I_N (Q_OR_I_N),
+      .PRBS_SEL (CHANNEL_ID)
+    ) i_rx_pnmon (
+      .adc_clk (adc_clk),
+      .adc_valid (adc_valid),
+      .adc_data_i (adc_data),
+      .adc_data_q (adc_data_q),
+      .adc_pnseq_sel (adc_pnseq_sel_s),
+      .adc_pn_oos (adc_pn_oos_s),
+      .adc_pn_err (adc_pn_err_s));
+  end
 
   ad_datafmt #(
     .DATA_WIDTH (12),
@@ -200,7 +207,7 @@ module axi_ad9361_rx_channel #(
     .adc_iqcor_coeff_1 (adc_iqcor_coeff_1_s),
     .adc_iqcor_coeff_2 (adc_iqcor_coeff_2_s),
     .adc_pnseq_sel (adc_pnseq_sel_s),
-    .adc_data_sel (adc_data_sel_s),
+    .adc_data_sel (),                       // [MOD] Left unconnected: synthesis trims unused data_sel CDC
     .adc_pn_err (adc_pn_err_s),
     .adc_pn_oos (adc_pn_oos_s),
     .adc_or (adc_or),

@@ -50,10 +50,12 @@ module axi_ad9361 #(
   parameter   CMOS_OR_LVDS_N = 0,
   parameter   ADC_INIT_DELAY = 0,
   parameter   ADC_DATAPATH_DISABLE = 0,
-  parameter   ADC_USERPORTS_DISABLE = 0,
+  parameter   ADC_PRBS_DISABLE = 0,           // [MOD] Added: 0 = keep RX PRBS monitor (bring-up), 1 = strip (production)
+  parameter   ADC_USERPORTS_DISABLE = 1,      // [MOD] Updated 0 -> 1: strips dead RX userport regs
+  parameter   ADC_GPIO_DISABLE = 1,           // [MOD] Added & locked to 1: strips unused 64-bit ADC GPIO regs & CDC
   parameter   ADC_DATAFORMAT_DISABLE = 0,
-  parameter   ADC_DCFILTER_DISABLE = 0,
-  parameter   ADC_IQCORRECTION_DISABLE = 0,
+  parameter   ADC_DCFILTER_DISABLE = 1,       // [MOD] Updated 0 -> 1: AD9361 silicon handles DC tracking (saves 4 DSP48s)
+  parameter   ADC_IQCORRECTION_DISABLE = 1,   // [MOD] Updated 0 -> 1: AD9361 silicon handles RX Quad Tracking (saves 8 DSP48s)
   parameter   DAC_INIT_DELAY = 0,
   parameter   DAC_CLK_EDGE_SEL = 0,
   parameter   DAC_IODELAY_ENABLE = 0,         // [MOD] Verified 0: AD9361 SPI 0x007 handles TX delay (0 FPGA ODELAYs)
@@ -200,7 +202,9 @@ module axi_ad9361 #(
 
   // derived parameters
 
+  localparam  ADC_PRBS_DISABLE_INT = (ADC_DATAPATH_DISABLE == 1) ? 1 : ADC_PRBS_DISABLE;         // [MOD] Added derived RX PRBS disable
   localparam  ADC_USERPORTS_DISABLE_INT = (ADC_DATAPATH_DISABLE == 1) ? 1 : ADC_USERPORTS_DISABLE;
+  localparam  ADC_GPIO_DISABLE_INT = (ADC_DATAPATH_DISABLE == 1) ? 1 : ADC_GPIO_DISABLE;         // [MOD] Added derived ADC GPIO disable
   localparam  ADC_DATAFORMAT_DISABLE_INT = (ADC_DATAPATH_DISABLE == 1) ? 1 : ADC_DATAFORMAT_DISABLE;
   localparam  ADC_DCFILTER_DISABLE_INT = (ADC_DATAPATH_DISABLE == 1) ? 1 : ADC_DCFILTER_DISABLE;
   localparam  ADC_IQCORRECTION_DISABLE_INT = (ADC_DATAPATH_DISABLE == 1) ? 1 : ADC_IQCORRECTION_DISABLE;
@@ -606,7 +610,9 @@ module axi_ad9361 #(
     .CMOS_OR_LVDS_N (CMOS_OR_LVDS_N),
     .PPS_RECEIVER_ENABLE (PPS_RECEIVER_ENABLE),
     .INIT_DELAY (ADC_INIT_DELAY),
+    .PRBS_DISABLE (ADC_PRBS_DISABLE_INT),     // [MOD] Forward top-level RX PRBS compile-time gate
     .USERPORTS_DISABLE (ADC_USERPORTS_DISABLE_INT),
+    .GPIO_DISABLE (ADC_GPIO_DISABLE_INT),     // [MOD] Forward ADC GPIO compile-time gate (locked to 1)
     .DATAFORMAT_DISABLE (ADC_DATAFORMAT_DISABLE_INT),
     .DCFILTER_DISABLE (ADC_DCFILTER_DISABLE_INT),
     .IQCORRECTION_DISABLE (ADC_IQCORRECTION_DISABLE_INT)
@@ -620,7 +626,7 @@ module axi_ad9361 #(
     .adc_status (adc_status_s),
     .adc_r1_mode (adc_r1_mode),
     .adc_ddr_edgesel (adc_ddr_edgesel_s),
-    .dac_data (dac_data_s),                   // [MOD] Kept for now: TX-to-RX FPGA loopback cut belongs to RX phase
+    // .dac_data (dac_data_s),                // [MOD] Commented out: FPGA TX-to-RX loopback removed
     .up_dld (up_adc_dld_s),
     .up_dwdata (up_adc_dwdata_s),
     .up_drdata (up_adc_drdata_s),

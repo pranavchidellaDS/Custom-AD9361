@@ -48,10 +48,12 @@ module axi_ad9361_rx #(
   parameter   CMOS_OR_LVDS_N = 0,
   parameter   PPS_RECEIVER_ENABLE = 0,
   parameter   INIT_DELAY = 0,
-  parameter   USERPORTS_DISABLE = 0,
+  parameter   PRBS_DISABLE = 0,             // [MOD] Added: 0 = keep RX PRBS monitor (bring-up), 1 = strip (production)
+  parameter   USERPORTS_DISABLE = 1,        // [MOD] Updated default: 1 = strip dead RX userport regs
+  parameter   GPIO_DISABLE = 1,             // [MOD] Added: 1 = strip unused 64-bit ADC GPIO regs & CDC
   parameter   DATAFORMAT_DISABLE = 0,
-  parameter   DCFILTER_DISABLE = 0,
-  parameter   IQCORRECTION_DISABLE = 0
+  parameter   DCFILTER_DISABLE = 1,         // [MOD] Updated default: 1 = AD9361 silicon handles DC tracking (saves 4 DSP48s)
+  parameter   IQCORRECTION_DISABLE = 1      // [MOD] Updated default: 1 = AD9361 silicon handles RX Quad Tracking (saves 8 DSP48s)
 ) (
 
   // common
@@ -67,7 +69,7 @@ module axi_ad9361_rx #(
   input           adc_status,
   output          adc_r1_mode,
   output          adc_ddr_edgesel,
-  input   [47:0]  dac_data,
+  // input   [47:0]  dac_data,              // [MOD] Commented out: FPGA TX-to-RX digital loopback removed
 
   // delay interface
 
@@ -192,6 +194,7 @@ module axi_ad9361_rx #(
     .Q_OR_I_N (0),
     .CHANNEL_ID (0),
     .DISABLE (0),
+    .PRBS_DISABLE (PRBS_DISABLE),           // [MOD] Forward RX PRBS compile-time gate
     .USERPORTS_DISABLE (USERPORTS_DISABLE),
     .DATAFORMAT_DISABLE (DATAFORMAT_DISABLE),
     .DCFILTER_DISABLE (DCFILTER_DISABLE),
@@ -203,7 +206,7 @@ module axi_ad9361_rx #(
     .adc_data (adc_data[11:0]),
     .adc_data_q (adc_data[23:12]),
     .adc_or (1'b0),
-    .dac_data (dac_data[11:0]),
+    // .dac_data (dac_data[11:0]),          // [MOD] Commented out: TX-to-RX loopback removed
     .adc_dcfilter_data_out (adc_dcfilter_data_out_0_s),
     .adc_dcfilter_data_in (adc_dcfilter_data_out_1_s),
     .adc_iqcor_valid (adc_valid_i0),
@@ -229,6 +232,7 @@ module axi_ad9361_rx #(
     .Q_OR_I_N (1),
     .CHANNEL_ID (1),
     .DISABLE (0),
+    .PRBS_DISABLE (PRBS_DISABLE),           // [MOD] Forward RX PRBS compile-time gate
     .USERPORTS_DISABLE (USERPORTS_DISABLE),
     .DATAFORMAT_DISABLE (DATAFORMAT_DISABLE),
     .DCFILTER_DISABLE (DCFILTER_DISABLE),
@@ -240,7 +244,7 @@ module axi_ad9361_rx #(
     .adc_data (adc_data[23:12]),
     .adc_data_q (adc_data[11:0]),
     .adc_or (1'b0),
-    .dac_data (dac_data[23:12]),
+    // .dac_data (dac_data[23:12]),         // [MOD] Commented out: TX-to-RX loopback removed
     .adc_dcfilter_data_out (adc_dcfilter_data_out_1_s),
     .adc_dcfilter_data_in (adc_dcfilter_data_out_0_s),
     .adc_iqcor_valid (adc_valid_q0),
@@ -266,6 +270,7 @@ module axi_ad9361_rx #(
     .Q_OR_I_N (0),
     .CHANNEL_ID (2),
     .DISABLE (MODE_1R1T),
+    .PRBS_DISABLE (PRBS_DISABLE),           // [MOD] Forward RX PRBS compile-time gate
     .USERPORTS_DISABLE (USERPORTS_DISABLE),
     .DATAFORMAT_DISABLE (DATAFORMAT_DISABLE),
     .DCFILTER_DISABLE (DCFILTER_DISABLE),
@@ -277,7 +282,7 @@ module axi_ad9361_rx #(
     .adc_data (adc_data[35:24]),
     .adc_data_q (adc_data[47:36]),
     .adc_or (1'b0),
-    .dac_data (dac_data[35:24]),
+    // .dac_data (dac_data[35:24]),         // [MOD] Commented out: TX-to-RX loopback removed
     .adc_dcfilter_data_out (adc_dcfilter_data_out_2_s),
     .adc_dcfilter_data_in (adc_dcfilter_data_out_3_s),
     .adc_iqcor_valid (adc_valid_i1),
@@ -303,6 +308,7 @@ module axi_ad9361_rx #(
     .Q_OR_I_N (1),
     .CHANNEL_ID (3),
     .DISABLE (MODE_1R1T),
+    .PRBS_DISABLE (PRBS_DISABLE),           // [MOD] Forward RX PRBS compile-time gate
     .USERPORTS_DISABLE (USERPORTS_DISABLE),
     .DATAFORMAT_DISABLE (DATAFORMAT_DISABLE),
     .DCFILTER_DISABLE (DCFILTER_DISABLE),
@@ -314,7 +320,7 @@ module axi_ad9361_rx #(
     .adc_data (adc_data[47:36]),
     .adc_data_q (adc_data[35:24]),
     .adc_or (1'b0),
-    .dac_data (dac_data[47:36]),
+    // .dac_data (dac_data[47:36]),         // [MOD] Commented out: TX-to-RX loopback removed
     .adc_dcfilter_data_out (adc_dcfilter_data_out_3_s),
     .adc_dcfilter_data_in (adc_dcfilter_data_out_2_s),
     .adc_iqcor_valid (adc_valid_q1),
@@ -345,8 +351,8 @@ module axi_ad9361_rx #(
     .CONFIG (CONFIG),
     .DRP_DISABLE (1),
     .USERPORTS_DISABLE (USERPORTS_DISABLE),
-    .GPIO_DISABLE (0),
-    .START_CODE_DISABLE (0)
+    .GPIO_DISABLE (GPIO_DISABLE),           // [MOD] Wired to GPIO_DISABLE (default 1) instead of hardcoded 0
+    .START_CODE_DISABLE (1)                 // [MOD] Updated 0 -> 1: strips unused JESD/sync 32-bit start_code reg & CDC
   ) i_up_adc_common (
     .mmcm_rst (mmcm_rst),
     .adc_clk (adc_clk),

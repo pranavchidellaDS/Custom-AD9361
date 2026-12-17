@@ -67,6 +67,15 @@ proc validate_PARAM_VALUE.ADC_DCFILTER_DISABLE { PARAM_VALUE.ADC_DCFILTER_DISABL
 	return true
 }
 
+proc update_PARAM_VALUE.ADC_GPIO_DISABLE { PARAM_VALUE.ADC_GPIO_DISABLE } {
+	# Procedure called to update ADC_GPIO_DISABLE when any of the dependent parameters in the arguments change
+}
+
+proc validate_PARAM_VALUE.ADC_GPIO_DISABLE { PARAM_VALUE.ADC_GPIO_DISABLE } {
+	# Procedure called to validate ADC_GPIO_DISABLE
+	return true
+}
+
 proc update_PARAM_VALUE.ADC_INIT_DELAY { PARAM_VALUE.ADC_INIT_DELAY } {
 	# Procedure called to update ADC_INIT_DELAY when any of the dependent parameters in the arguments change
 }
@@ -82,6 +91,15 @@ proc update_PARAM_VALUE.ADC_IQCORRECTION_DISABLE { PARAM_VALUE.ADC_IQCORRECTION_
 
 proc validate_PARAM_VALUE.ADC_IQCORRECTION_DISABLE { PARAM_VALUE.ADC_IQCORRECTION_DISABLE } {
 	# Procedure called to validate ADC_IQCORRECTION_DISABLE
+	return true
+}
+
+proc update_PARAM_VALUE.ADC_PRBS_DISABLE { PARAM_VALUE.ADC_PRBS_DISABLE } {
+	# Procedure called to update ADC_PRBS_DISABLE when any of the dependent parameters in the arguments change
+}
+
+proc validate_PARAM_VALUE.ADC_PRBS_DISABLE { PARAM_VALUE.ADC_PRBS_DISABLE } {
+	# Procedure called to validate ADC_PRBS_DISABLE
 	return true
 }
 
@@ -501,5 +519,15 @@ proc update_MODELPARAM_VALUE.DAC_PRBS_DISABLE { MODELPARAM_VALUE.DAC_PRBS_DISABL
 proc update_MODELPARAM_VALUE.DAC_GPIO_DISABLE { MODELPARAM_VALUE.DAC_GPIO_DISABLE PARAM_VALUE.DAC_GPIO_DISABLE } {
 	# Procedure called to set VHDL generic/Verilog parameter value(s) based on TCL parameter value
 	set_property value [get_property value ${PARAM_VALUE.DAC_GPIO_DISABLE}] ${MODELPARAM_VALUE.DAC_GPIO_DISABLE}
+}
+
+proc update_MODELPARAM_VALUE.ADC_PRBS_DISABLE { MODELPARAM_VALUE.ADC_PRBS_DISABLE PARAM_VALUE.ADC_PRBS_DISABLE } {
+	# Procedure called to set VHDL generic/Verilog parameter value(s) based on TCL parameter value
+	set_property value [get_property value ${PARAM_VALUE.ADC_PRBS_DISABLE}] ${MODELPARAM_VALUE.ADC_PRBS_DISABLE}
+}
+
+proc update_MODELPARAM_VALUE.ADC_GPIO_DISABLE { MODELPARAM_VALUE.ADC_GPIO_DISABLE PARAM_VALUE.ADC_GPIO_DISABLE } {
+	# Procedure called to set VHDL generic/Verilog parameter value(s) based on TCL parameter value
+	set_property value [get_property value ${PARAM_VALUE.ADC_GPIO_DISABLE}] ${MODELPARAM_VALUE.ADC_GPIO_DISABLE}
 }
 
